@@ -1,4 +1,14 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+
+// Account creation is closed in the UI (owner-only accounts, 2026-11-16),
+// so the specs seed accounts through the API (the e2e server runs with
+// ALLOW_ACCOUNT_REGISTRATION=1) and sign in through the UI.
+async function createAccount(request: APIRequestContext, login: string) {
+  const created = await request.post('/api/account?action=register', {
+    headers: { 'X-Mihon-Request': '1' }, data: { email: login, password: 'a strong fixture password' },
+  });
+  expect(created.ok()).toBe(true);
+}
 
 async function seedDevice(page: Page) {
   await page.goto('/#/library');
@@ -16,13 +26,12 @@ async function seedDevice(page: Page) {
     await new Promise<void>(resolve => { tx.oncomplete = () => resolve(); }); db.close();
   });
 }
-async function auth(page: Page, email: string, register = false) {
+async function auth(page: Page, email: string) {
   await page.goto('/#/account');
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
-  if (register) await page.getByRole('button', { name: 'Create an account', exact: true }).click();
   await page.getByLabel('Username or email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill('a strong fixture password');
-  await page.getByRole('button', { name: register ? 'Create account & sync' : 'Sign in', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText(email, { exact: true })).toBeVisible();
   await expect(page.getByText('Your library is in sync', { exact: true })).toBeVisible();
 }
@@ -40,11 +49,10 @@ async function markUnread(page: Page) {
   await expect(page.locator('.chapter-row.is-read')).toHaveCount(0);
 }
 
-test('automatically syncs the imported library, history, offline unread marks and removals across devices', async ({ page, browser }, info) => {
+test('automatically syncs the imported library, history, offline unread marks and removals across devices', async ({ page, browser, request }, info) => {
   const email = `sync-${info.project.name}-${crypto.randomUUID()}@example.com`;
-  await seedDevice(page); await auth(page, email, true);
+  await seedDevice(page); await createAccount(request, email); await auth(page, email);
   expect(await local(page, 'archives')).toHaveLength(1);
-  await expect(page.getByRole('heading', { name: 'Save your recovery code' })).toBeVisible();
   const secondContext = await browser.newContext({ baseURL: new URL(page.url()).origin, viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
   const second = await secondContext.newPage();
   try {
@@ -75,12 +83,12 @@ test('automatically syncs the imported library, history, offline unread marks an
   } finally { await secondContext.close(); }
 });
 
-test('keeps accounts isolated and retains each account on the device after signing out', async ({ page }, info) => {
+test('keeps accounts isolated and retains each account on the device after signing out', async ({ page, request }, info) => {
   const suffix = info.project.name + '-' + crypto.randomUUID(); const a = 'a-' + suffix + '@example.com'; const b = 'b-' + suffix + '@example.com';
-  await seedDevice(page); await auth(page, a, true);
+  await seedDevice(page); await createAccount(request, a); await createAccount(request, b); await auth(page, a);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   expect(await local(page, 'library')).toHaveLength(1);
-  await auth(page, b, true);
+  await auth(page, b);
   expect(await local(page, 'library')).toHaveLength(0); expect(await local(page, 'history')).toHaveLength(0);
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await auth(page, a);
@@ -91,10 +99,7 @@ test('keeps accounts isolated and retains each account on the device after signi
 
 test('adds a device library on first login and restores its arrangement and unfinished reading position', async ({ page, browser, request }, info) => {
   const username = `reader_${info.project.name.replaceAll('-', '_')}_${crypto.randomUUID().slice(0, 8)}`;
-  const created = await request.post('/api/account?action=register', {
-    headers: { 'X-Mihon-Request': '1' }, data: { username, password: 'a strong fixture password' },
-  });
-  expect(created.ok()).toBe(true); expect((await created.json()).hasSyncedData).toBe(false);
+  await createAccount(request, username);
   await seedDevice(page);
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>(resolve => { const request = indexedDB.open('mihon-pwa'); request.onsuccess = () => resolve(request.result); });

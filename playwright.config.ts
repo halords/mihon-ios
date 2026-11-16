@@ -12,5 +12,8 @@ export default defineConfig({
     { name: 'chromium-mobile', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
     { name: 'webkit-mobile', use: { ...devices['iPhone 13'], browserName: 'webkit' } },
   ],
-  webServer: { command: 'npm run start', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI, timeout: 30000 },
+  webServer: { command: 'npm run start', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI, timeout: 30000,
+    // Registration is closed by default; the e2e server allows it so the
+    // account specs can seed users through the API.
+    env: { ALLOW_ACCOUNT_REGISTRATION: '1' } },
 });

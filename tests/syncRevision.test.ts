@@ -6,6 +6,10 @@ import { createServer, type Server } from 'node:http';
 import { createClient, type Client } from '@libsql/client';
 import { createAccountHandler } from '../server/account';
 import { pullChanges } from '../server/accountDatabase';
+
+// Registration is closed by default (owner-only accounts, 2026-11-16);
+// the suite enables it so the sync tests can seed users.
+process.env.ALLOW_ACCOUNT_REGISTRATION = '1';
 import { getRawDB } from '../src/lib/db';
 import { acknowledgeChanges, activateAccountProfile, applyRemoteChanges } from '../src/lib/account';
 import { setSyncProfileContext } from '../src/lib/syncStorage';

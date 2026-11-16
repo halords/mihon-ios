@@ -445,11 +445,6 @@ export async function signInAccount(email: string, password: string): Promise<vo
   const merged = await addDeviceLibrary();
   if (!merged && !result.hasSyncedData) await syncAccount();
 }
-export async function createAccount(email: string, password: string): Promise<void> {
-  const result = await request('register', { email, password });
-  await connect(result.user); publish({ recoveryCode: result.recoveryCode });
-  if (!await addDeviceLibrary()) await syncAccount();
-}
 export async function recoverAccount(email: string, recoveryCode: string, password: string): Promise<void> {
   const result = await request('recover', { email, recoveryCode, password });
   await connect(result.user); publish({ recoveryCode: result.recoveryCode });

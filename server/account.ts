@@ -120,6 +120,11 @@ export function createAccountHandler(supplied?: Client) {
       if (req.method !== 'POST') throw new AccountError('Unsupported account request.', 405);
       const input = await body(req);
       if (action === 'register') {
+        // Account creation is closed (owner-only accounts, 2026-11-16):
+        // only the owner's existing account can sign in and sync. The
+        // flag exists for the test suite and for the owner to re-enable
+        // registration deliberately; it is never set in production.
+        if (process.env.ALLOW_ACCOUNT_REGISTRATION !== '1') throw new AccountError('Account creation is disabled.', 403);
         const address = loginName(input.username ?? input.email); const secret = password(input.password);
         await limit('register', req.socket.remoteAddress ?? 'unknown', 8);
         const id = randomUUID(); const recovery = randomBytes(24).toString('hex');

@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useNav } from '../lib/nav';
 import { useOnline } from '../lib/hooks';
-import { useAccount, createAccount, signInAccount, recoverAccount, signOutAccount, syncAccount, addDeviceLibrary, dismissRecoveryCode } from '../lib/account';
+import { useAccount, signInAccount, recoverAccount, signOutAccount, syncAccount, addDeviceLibrary, dismissRecoveryCode } from '../lib/account';
 import Icon from '../components/Icon';
 import { toast } from '../components/Feedback';
 
 export default function AccountPage() {
   const nav = useNav(); const account = useAccount(); const online = useOnline();
-  const [mode, setMode] = useState<'login' | 'register' | 'recover'>('login');
+  const [mode, setMode] = useState<'login' | 'recover'>('login');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [recovery, setRecovery] = useState('');
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   async function run(action: () => Promise<void>) {
@@ -18,7 +18,7 @@ export default function AccountPage() {
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    void run(() => mode === 'register' ? createAccount(email, password) : mode === 'recover' ? recoverAccount(email, recovery, password) : signInAccount(email, password));
+    void run(() => mode === 'recover' ? recoverAccount(email, recovery, password) : signInAccount(email, password));
   }
   const status = account.status === 'syncing' ? 'Syncing your library' : account.status === 'offline' ? 'Ready to read offline' : account.status === 'error' ? 'Changes saved on this device' : 'Your library is in sync';
   return <main className="screen settings-screen account-screen">
@@ -43,15 +43,16 @@ export default function AccountPage() {
       <button className="text-btn account-signout" disabled={busy || !online} onClick={() => void run(async () => { await signOutAccount(); setMode('login'); setEmail(''); })}>Sign out</button>
       <p className="account-local-note">Your reading data stays on this device after signing out.</p>
     </> : account.configured && <>
-      <section className="settings-card account-form-card"><h3>{mode === 'register' ? 'Create your account' : mode === 'recover' ? 'Recover your account' : 'Welcome back'}</h3>
+      <section className="settings-card account-form-card"><h3>{mode === 'recover' ? 'Recover your account' : 'Welcome back'}</h3>
         <form onSubmit={submit}>
           <label className="field-label">Username or email<input type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required value={email} onChange={event => setEmail(event.target.value)} /></label>
           {mode === 'recover' && <label className="field-label">Recovery code<input autoComplete="off" required value={recovery} onChange={event => setRecovery(event.target.value)} /></label>}
           <label className="field-label">{mode === 'recover' ? 'New password' : 'Password'}<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} maxLength={256} required value={password} onChange={event => setPassword(event.target.value)} /></label>
           {mode !== 'login' && <p className="muted account-password-note">Use at least 8 characters.</p>}
-          <button className="btn wide" disabled={busy || !online}>{busy ? 'Connecting…' : mode === 'register' ? 'Create account & sync' : mode === 'recover' ? 'Reset password' : 'Sign in'}</button>
+          <button className="btn wide" disabled={busy || !online}>{busy ? 'Connecting…' : mode === 'recover' ? 'Reset password' : 'Sign in'}</button>
         </form>
-        <button className="text-btn wide" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); }}>{mode === 'login' ? 'Create an account' : 'Back to sign in'}</button>
+        {mode === 'login' && <p className="muted">Account creation is closed.</p>}
+        {mode === 'recover' && <button className="text-btn wide" onClick={() => { setMode('login'); setError(''); }}>Back to sign in</button>}
         {mode === 'login' && <button className="text-btn wide" onClick={() => { setMode('recover'); setError(''); }}>Forgot your password?</button>}
       </section>
       <p className="account-local-note">Import and export are always available. Reading offline works as before.</p>

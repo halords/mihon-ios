@@ -1,6 +1,13 @@
 # Mihon iOS PWA — implementation state
 
-Updated 2026-11-13. Turso accounts and automatic library/history sync are implemented and deployed at `https://mihon-ios.vercel.app`. Chapter range selection, floating reading-state actions and compact migration branding remain included. Web adapters, sorting, Android extension management and current-state `.tachibk` export remain implemented. The user previously authorized committing and pushing verified changes to GitHub.
+Updated 2026-11-16. Turso accounts and automatic library/history sync are implemented and deployed at `https://mihon-ios.vercel.app`. Account creation is CLOSED (owner-only, 2026-11-16): the owner's existing account still signs in and syncs; everyone else uses the app offline with import/export only. Chapter range selection, floating reading-state actions and compact migration branding remain included. Web adapters, sorting, Android extension management and current-state `.tachibk` export remain implemented. The user previously authorized committing and pushing verified changes to GitHub.
+
+## Account creation closed — owner-only accounts (2026-11-16, DONE — awaiting push)
+
+User call (2026-11-16): disable account creation; he should be the only account, everyone else gets offline + export only, no syncing. "Just remove the create account."
+- CLIENT: AccountPage drops the 'register' mode entirely — no "Create an account" toggle, no "Create account & sync" button; sign-in + password recovery stay. A one-line "Account creation is closed." note sits under the sign-in form. `createAccount` deleted from src/lib/account.ts (its only caller was AccountPage). Guests keep offline reading and import/export untouched (BackupPage not touched).
+- SERVER: `server/account.ts` register action now returns 403 "Account creation is disabled." unless `ALLOW_ACCOUNT_REGISTRATION=1` is set — so the endpoint can't be hit directly with curl either. The flag is NOT set in production; it exists for the test suite and for the owner to re-enable deliberately. Login, recover, logout, pull, push, status all untouched — his existing account and sessions keep working.
+- TESTS: accountServer.test.ts + syncRevision.test.ts set the flag at module top (they seed users via register); new test asserts register returns 403 with zero users created when the flag is off. tests/e2e/account-sync.spec.ts (ignored by the default config) seeds accounts through the API instead of the removed UI flow, and the e2e webServer runs with the flag on. The registration-only "Save your recovery code" assertion in the first e2e test is dropped (sign-in shows no recovery code).
 
 ## Auto-delete fix — manual delete + startup sweep (2026-11-14, DONE — fix + tests, awaiting push)
 

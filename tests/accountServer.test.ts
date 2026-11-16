@@ -6,6 +6,10 @@ import { createAccountHandler } from '../server/account';
 import { pushChanges, pullChanges } from '../server/accountDatabase';
 import { syncId, type SyncChange } from '../src/lib/syncTypes';
 
+// Registration is closed by default (owner-only accounts, 2026-11-16);
+// the suite enables it so the login/sync/recover tests can seed users.
+process.env.ALLOW_ACCOUNT_REGISTRATION = '1';
+
 let client: Client; let server: Server; let origin: string;
 beforeEach(async () => {
   client = createClient({ url: 'file::memory:' });
@@ -23,6 +27,15 @@ async function call(action: string, input?: unknown, cookie = '', id?: string, e
 const register = (email = 'reader@example.com') => call('register', { email, password: 'correct horse battery staple' });
 const library = (clock = 100, deleted = false): SyncChange => ({ id: syncId('library', 'mangadex::hero'), store: 'library', key: 'mangadex::hero', clock, deviceId: 'device-a', deleted, data: deleted ? null : { key: 'mangadex::hero', category: 'Reading', categories: ['Reading'], addedAt: 10 } });
 
+it('rejects registration while account creation is closed', async () => {
+  const previous = process.env.ALLOW_ACCOUNT_REGISTRATION;
+  delete process.env.ALLOW_ACCOUNT_REGISTRATION;
+  try {
+    const blocked = await register();
+    expect(blocked.status).toBe(403); expect(blocked.data.error).toBe('Account creation is disabled.');
+    expect((await client.execute('SELECT COUNT(*) AS n FROM mihon_users')).rows[0]!.n).toBe(0);
+  } finally { if (previous === undefined) delete process.env.ALLOW_ACCOUNT_REGISTRATION; else process.env.ALLOW_ACCOUNT_REGISTRATION = previous; }
+});
 it('creates hashed-password accounts, uses an HttpOnly session, and revokes it on sign-out', async () => {
   const created = await register(); expect(created.status).toBe(200); expect(created.cookieHeader).toContain('HttpOnly'); expect(created.cookieHeader).toContain('SameSite=Lax');
   const rows = (await client.execute('SELECT * FROM mihon_users')).rows;
