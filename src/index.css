@@ -241,6 +241,9 @@ textarea { width:100%; min-height:120px; resize:vertical; }
 .sheet-body>.btn.wide { margin-top:20px; }
 .donation-benefit { margin-top:16px; padding:14px 16px; border-radius:var(--radius); background:var(--accent-surface); }
 .donation-benefit strong { color:var(--accent); }
+.donation-recipient { display:flex; align-items:center; justify-content:space-between; gap:4px; flex-wrap:wrap; margin-top:10px; }
+.donation-recipient strong { user-select:all; -webkit-user-select:all; overflow-wrap:anywhere; }
+.donation-recipient + p { font-size:14px; color:var(--accent); }
 .sheet-body>.muted { margin-top:12px; }
 .sheet-option { display:flex; align-items:center; gap:13px; width:100%; min-height:52px; border:0; border-radius:12px; padding:10px 6px; background:transparent; text-align:left; font-size:14px; }
 .sheet-option:hover { background:var(--surface2); }

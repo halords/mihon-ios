@@ -3,13 +3,21 @@ import { test, expect } from '@playwright/test';
 test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block' });
 
 test('guests see the donation sheet once per local day', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async (text: string) => sessionStorage.setItem('copied', text),
+    } });
+  });
   await page.route('**/api/account?action=status', route => route.fulfill({ json: { configured: true, user: null } }));
   await page.clock.setFixedTime(new Date(2026, 5, 1, 23, 59));
   await page.goto('/#/account');
   const dialog = page.getByRole('dialog', { name: /App Store/ });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('link', { name: 'Donate with PayPal' })).toHaveAttribute('href',
-    'https://www.paypal.com/donate/?business=haroldjamora08%40gmail.com');
+  await dialog.getByRole('button', { name: 'Copy email' }).click();
+  await expect(dialog.getByText('Email copied')).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('copied'))).toBe('haroldjamora08@gmail.com');
+  await expect(dialog.getByRole('link', { name: 'Open PayPal' })).toHaveAttribute('href',
+    'https://www.paypal.com/myaccount/transfer/');
   await dialog.getByRole('button', { name: 'Not now' }).click();
   await expect(dialog).toBeHidden();
   await page.reload();

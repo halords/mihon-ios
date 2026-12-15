@@ -4,7 +4,6 @@ import { isGuestProfile } from '../lib/syncStorage';
 import Sheet from './Sheet';
 
 const recipient = 'haroldjamora08@gmail.com';
-const donationUrl = 'https://www.paypal.com/donate/?business=' + encodeURIComponent(recipient);
 const shownKey = 'mihon-donation-shown';
 
 export default function DonationPrompt() {
@@ -14,6 +13,15 @@ export default function DonationPrompt() {
     && !account.user && isGuestProfile();
 
   const [open, setOpen] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('');
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(recipient);
+      setCopyStatus('Email copied');
+    } catch {
+      setCopyStatus('Select the email above to copy it manually.');
+    }
+  }
   // initAccount refreshes the session when the PWA returns to the foreground.
   useEffect(() => {
     if (!guest || document.hidden || !navigator.onLine) return;
@@ -24,6 +32,7 @@ export default function DonationPrompt() {
       if (localStorage.getItem(shownKey) === today) return;
       localStorage.setItem(shownKey, today);
       setOpen(true);
+      setCopyStatus('');
     }
     // Serialize simultaneous launches in multiple tabs where supported.
     const check = navigator.locks
@@ -39,8 +48,13 @@ export default function DonationPrompt() {
     <Sheet title="Bring Mihon to the App Store" onClose={dismiss}>
       <p>Your donation helps us turn this progressive web app into a native iOS app for iPhone and iPad.</p>
       <p className="donation-benefit">Donate now to become a pioneer. <strong>You’ll get free access when the app launches</strong> and won’t have to pay again.</p>
-      <p className="muted">PayPal recipient: {recipient}</p>
-      <a className="btn wide" href={donationUrl} target="_blank" rel="noopener noreferrer" onClick={dismiss}>Donate with PayPal</a>
+      <p className="muted">Copy the email below, open PayPal and choose Send. Paste the email and check the recipient before paying.</p>
+      <div className="donation-recipient">
+        <strong>{recipient}</strong>
+        <button className="text-btn" onClick={copyEmail}>Copy email</button>
+      </div>
+      <p role="status">{copyStatus}</p>
+      <a className="btn wide" href="https://www.paypal.com/myaccount/transfer/" target="_blank" rel="noopener noreferrer">Open PayPal</a>
       <button className="btn-ghost wide" onClick={dismiss}>Not now</button>
     </Sheet>
   );
