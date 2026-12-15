@@ -2,6 +2,7 @@ import { createClient, type Client, type InStatement } from '@libsql/client';
 import { type SyncChange, type RemoteChange } from '../src/lib/syncTypes.ts';
 
 export const ACCOUNT_SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS mihon_fundraising (id INTEGER PRIMARY KEY CHECK(id=1), goal INTEGER NOT NULL, raised INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mihon_usage (browser_hash TEXT PRIMARY KEY, first_day TEXT NOT NULL, last_day TEXT NOT NULL, standalone_day TEXT)`,
   `CREATE TABLE IF NOT EXISTS mihon_users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, recovery_hash TEXT NOT NULL, created_at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS mihon_sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES mihon_users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL)`,

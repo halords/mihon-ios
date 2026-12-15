@@ -28,6 +28,7 @@ export default function AccountPage() {
     {account.configured === null && <div className="spinner" role="status" aria-label="Checking account connection" />}
     {account.configured === false && <section className="settings-card"><h3>Online sync is being set up</h3><p className="muted">Accounts will be available once this server is connected. Your existing library stays available on this device.</p><button className="text-btn" onClick={nav.openBackup}>Import or export your library<Icon name="arrow" size={16} /></button></section>}
     {account.user ? <>
+      {account.user.canViewStats && <button className="btn-ghost wide" onClick={nav.openStats}><Icon name="stats" size={18} />View PWA stats</button>}
       <section className="settings-card account-status-card">
         <span className="account-email"><Icon name="account" size={19} />{account.user.email}</span>
         <div className="account-sync-status" role="status"><span className={`status-dot ${account.status === 'ready' ? 'online' : ''}`} /><strong>{status}</strong></div>

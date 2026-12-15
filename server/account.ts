@@ -118,7 +118,8 @@ export function createAccountHandler(supplied?: Client) {
       await initialized;
       if (req.method === 'GET' && action === 'status') {
         const account = await user(req, res);
-        write(res, 200, { configured: true, user: account && { ...account, canViewStats: await canViewStats(account) } });
+        const donations = (await client.execute('SELECT goal, raised FROM mihon_fundraising WHERE id=1')).rows[0];
+        write(res, 200, { configured: true, donations: donations ?? { goal: 20000, raised: 0 }, user: account && { ...account, canViewStats: await canViewStats(account) } });
         return;
       }
       if (req.method === 'GET' && action === 'stats') {
@@ -143,6 +144,19 @@ export function createAccountHandler(supplied?: Client) {
       }
       if (req.method !== 'POST') throw new AccountError('Unsupported account request.', 405);
       const input = await body(req);
+      if (action === 'donations') {
+        const account = await user(req, res);
+        if (!account || !await canViewStats(account)) throw new AccountError('Owner access required.', 403);
+        if (req.headers['x-mihon-account'] !== account.id) throw new AccountError('Sign in again to update donations.', 409);
+        const { goal, raised } = input;
+        if (typeof goal !== 'number' || !Number.isSafeInteger(goal) || goal <= 0 ||
+            typeof raised !== 'number' || !Number.isSafeInteger(raised) || raised < 0) {
+          throw new AccountError('Enter a positive goal and a nonnegative total in cents.');
+        }
+        await client.execute({ sql: 'INSERT OR REPLACE INTO mihon_fundraising(id,goal,raised) VALUES (1,?,?)', args: [goal, raised] });
+        write(res, 200, { goal, raised });
+        return;
+      }
       if (action === 'visit') {
         if (typeof input.browser !== 'string' || !/^[a-f0-9]{32}$/.test(input.browser) || typeof input.standalone !== 'boolean') {
           throw new AccountError('Invalid usage report.');

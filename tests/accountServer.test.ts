@@ -35,6 +35,12 @@ it('deduplicates guest visits and restricts aggregate stats to the sole owner', 
     expect((await call('stats', undefined, owner.cookie)).status).toBe(403);
     delete process.env.ALLOW_ACCOUNT_REGISTRATION;
     expect((await call('stats')).status).toBe(403);
+    const totals = { goal: 25000, raised: 1299 };
+    expect((await call('status')).data.donations).toEqual({ goal: 20000, raised: 0 });
+    expect((await call('donations', totals)).status).toBe(403);
+    expect((await call('donations', { ...totals, goal: 0 }, owner.cookie, owner.data.user.id)).status).toBe(400);
+    expect((await call('donations', totals, owner.cookie, owner.data.user.id)).status).toBe(200);
+    expect((await call('status')).data.donations).toEqual(totals);
     expect((await call('status', undefined, owner.cookie)).data.user.canViewStats).toBe(true);
     expect((await call('visit', { browser: 'invalid', standalone: false })).status).toBe(400);
     const visit = { browser: 'a'.repeat(32), standalone: true };
@@ -48,6 +54,7 @@ it('deduplicates guest visits and restricts aggregate stats to the sole owner', 
     delete process.env.ALLOW_ACCOUNT_REGISTRATION;
     expect((await call('stats', undefined, other.cookie)).status).toBe(403);
     process.env.STATS_OWNER_LOGIN = owner.data.user.email;
+    expect((await call('donations', totals, other.cookie, other.data.user.id)).status).toBe(403);
     expect((await call('stats', undefined, owner.cookie)).status).toBe(200);
     expect((await call('stats', undefined, other.cookie)).status).toBe(403);
   } finally {

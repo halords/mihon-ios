@@ -8,6 +8,7 @@ import { observeSyncClock, setSyncProfileContext } from './syncStorage';
 import { DEFAULT_SETTINGS, libraryArrangement, onLibraryArrangementChange, saveSettings, type LibraryArrangement } from './settings';
 
 export interface AccountState {
+  donations?: { goal: number; raised: number };
   configured: boolean | null; user: AccountUser | null;
   status: 'loading' | 'signed-out' | 'syncing' | 'ready' | 'offline' | 'error';
   lastSync: number; pending: number; quarantined: number; error: string; deviceLibrary: number; recoveryCode: string;
@@ -468,11 +469,16 @@ export async function signOutAccount(): Promise<void> {
   channel?.postMessage({ type: 'session' });
 }
 export function dismissRecoveryCode(): void { publish({ recoveryCode: '' }); }
+export async function updateDonations(goal: number, raised: number) {
+  if (!state.user?.canViewStats) throw new Error('Owner access required.');
+  const donations = await request('donations', { goal, raised }, state.user.id);
+  publish({ donations });
+}
 async function refreshSession(): Promise<void> {
   if (!navigator.onLine) { publish({ status: state.user ? 'offline' : 'signed-out' }); return; }
   try {
     const result = await request('status');
-    publish({ configured: !!result.configured });
+    publish({ configured: !!result.configured, donations: result.donations });
     if (result.user) { await connect(result.user); await syncAccount(); }
     else {
       sessionVerified = false; cacheUser(null); publish({ user: null, status: 'signed-out', error: '' });
