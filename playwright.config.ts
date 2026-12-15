@@ -7,7 +7,13 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure', screenshot: 'only-on-failure', serviceWorkers: 'allow' },
+  use: { baseURL: 'http://localhost:4173', trace: 'retain-on-failure', screenshot: 'only-on-failure', serviceWorkers: 'allow',
+    // Start unrelated flows after today's donation prompt.
+    storageState: { cookies: [], origins: [4173, 4176].map(port => ({
+      origin: 'http://localhost:' + port,
+      localStorage: [{ name: 'mihon-donation-shown', value: new Date().toDateString() }],
+    })) },
+  },
   projects: [
     { name: 'chromium-mobile', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
     { name: 'webkit-mobile', use: { ...devices['iPhone 13'], browserName: 'webkit' } },

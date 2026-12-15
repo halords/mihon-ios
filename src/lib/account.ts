@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { reportVisit } from './usage';
 import { unwrap } from 'idb';
 import { getDB, getRawDB, importData, dispatchDataEvent, downloadRemovalKey, type BackupData } from './db';
 import { emitLibraryLive } from './libraryLive';
@@ -473,7 +474,10 @@ async function refreshSession(): Promise<void> {
     const result = await request('status');
     publish({ configured: !!result.configured });
     if (result.user) { await connect(result.user); await syncAccount(); }
-    else { sessionVerified = false; cacheUser(null); publish({ user: null, status: 'signed-out', error: '' }); }
+    else {
+      sessionVerified = false; cacheUser(null); publish({ user: null, status: 'signed-out', error: '' });
+      if (result.configured) void reportVisit().catch(() => { /* Usage reporting is optional. */ });
+    }
   } catch (error) { publish({ status: state.user ? 'offline' : 'error', error: error instanceof Error ? error.message : 'Unable to connect.' }); }
 }
 export function initAccount(): Promise<void> {

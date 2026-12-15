@@ -6,7 +6,7 @@ export interface SyncChange {
 }
 export interface SyncRecord extends SyncChange { pending: 0 | 1 }
 export interface RemoteChange extends SyncChange { revision: number }
-export interface AccountUser { id: string; email: string }
+export interface AccountUser { id: string; email: string; canViewStats?: boolean }
 
 export const PROFILE_STORES = [...SYNC_STORES, 'downloads', 'downloadQueue', 'backendBindings', 'archives', 'metadata'] as const;
 export interface DeviceProfile {

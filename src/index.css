@@ -26,6 +26,14 @@ img { height:auto; }
 .screen { max-width:1120px; min-height:100vh; min-height:100dvh; margin:0 auto; padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px) + 28px) max(16px,env(safe-area-inset-left,0px)); }
 .settings-screen { max-width:760px; }
 .account-screen { max-width:600px; }
+.stats-total { padding:22px; background:var(--accent-surface); border-radius:var(--radius); }
+.stats-total h2 { font-size:17px; }
+.stats-total strong { display:block; color:var(--accent); font-size:44px; line-height:1.35; }
+.stats-total p,.stats-grid dt { font-size:14px; color:var(--dim); }
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.stats-grid div { background:var(--surface); padding:16px; border-radius:var(--radius); }
+.stats-grid dd { margin:4px 0 0; font-size:26px; font-weight:650; }
+.stats-grid + section progress { width:100%; accent-color:var(--accent); margin-top:12px; }
 .account-intro { margin:6px 0 28px; }
 .account-cloud { display:grid; place-items:center; width:64px; height:64px; margin-bottom:18px; border-radius:22px; background:var(--accent-surface); color:var(--accent); }
 .account-intro h2 { margin-bottom:9px; font-size:27px; }
@@ -231,6 +239,8 @@ textarea { width:100%; min-height:120px; resize:vertical; }
 .sheet-heading { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
 .sheet-heading h2 { flex:1; font-size:20px; }
 .sheet-body>.btn.wide { margin-top:20px; }
+.donation-benefit { margin-top:16px; padding:14px 16px; border-radius:var(--radius); background:var(--accent-surface); }
+.donation-benefit strong { color:var(--accent); }
 .sheet-body>.muted { margin-top:12px; }
 .sheet-option { display:flex; align-items:center; gap:13px; width:100%; min-height:52px; border:0; border-radius:12px; padding:10px 6px; background:transparent; text-align:left; font-size:14px; }
 .sheet-option:hover { background:var(--surface2); }

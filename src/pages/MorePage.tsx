@@ -15,6 +15,7 @@ export default function MorePage() {
     <div className="app-identity"><img src="/icons/icon-192.png" alt="" width={62} height={62} /><div><h2>Mihon</h2><p>Your library, wherever you read.</p><small>PWA for iPhone & iPad</small></div></div>
     <section className="settings-card"><label className="more-switch"><span className="more-icon"><Icon name="download" /></span><span><strong>Downloaded only</strong><small>Show titles available on this device</small></span><input type="checkbox" checked={settings.downloadedOnly} onChange={e => saveSettings({ downloadedOnly: e.target.checked })} /></label></section>
     <section className="settings-card more-menu">{[
+      ...(account.user?.canViewStats ? [{ icon: 'stats', title: 'PWA stats', detail: 'Guest activity and growth', action: nav.openStats }] : []),
       { icon: 'account', title: 'Account & sync', detail: account.user ? account.status === 'offline' ? 'Offline changes will sync when connected' : account.user.email : 'Keep your library across devices', action: nav.openAccount },
       { icon: 'download', title: 'Downloads', detail: queue.jobs.length ? `${queue.jobs.length} chapters in queue` : 'Your offline shelf', action: nav.openDownloads },
       { icon: 'backup', title: 'Backup & restore', detail: 'Import Mihon, export your library', action: nav.openBackup },

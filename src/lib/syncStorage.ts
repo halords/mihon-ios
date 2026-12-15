@@ -10,6 +10,7 @@ export function observeSyncClock(value: number): void { clock = Math.max(clock, 
 export function syncNativeStore(store: object): { put(value: unknown): unknown } { return Reflect.get(store, NATIVE_SYNC) ?? unwrap(store as never); }
 const wrappers = new WeakMap<object, IDBPDatabase<MihonDB>>();
 let expectedProfile = 'guest';
+export function isGuestProfile(): boolean { return expectedProfile === 'guest'; }
 export function setSyncProfileContext(profile: string): void { expectedProfile = profile; }
 let fallbackDeviceId: string | undefined;
 function deviceId(): string {

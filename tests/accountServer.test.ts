@@ -27,6 +27,36 @@ async function call(action: string, input?: unknown, cookie = '', id?: string, e
 const register = (email = 'reader@example.com') => call('register', { email, password: 'correct horse battery staple' });
 const library = (clock = 100, deleted = false): SyncChange => ({ id: syncId('library', 'mangadex::hero'), store: 'library', key: 'mangadex::hero', clock, deviceId: 'device-a', deleted, data: deleted ? null : { key: 'mangadex::hero', category: 'Reading', categories: ['Reading'], addedAt: 10 } });
 
+it('deduplicates guest visits and restricts aggregate stats to the sole owner', async () => {
+  const owner = await register();
+  const previous = process.env.STATS_OWNER_LOGIN;
+  delete process.env.STATS_OWNER_LOGIN;
+  try {
+    expect((await call('stats', undefined, owner.cookie)).status).toBe(403);
+    delete process.env.ALLOW_ACCOUNT_REGISTRATION;
+    expect((await call('stats')).status).toBe(403);
+    expect((await call('status', undefined, owner.cookie)).data.user.canViewStats).toBe(true);
+    expect((await call('visit', { browser: 'invalid', standalone: false })).status).toBe(400);
+    const visit = { browser: 'a'.repeat(32), standalone: true };
+    expect((await call('visit', visit)).status).toBe(200);
+    await call('visit', { ...visit, standalone: false });
+    await client.execute("INSERT INTO mihon_usage VALUES ('old',date('now','-40 days'),date('now','-8 days'),NULL)");
+    const stats = await call('stats', undefined, owner.cookie);
+    expect(stats.data).toMatchObject({ total: 2, today: 1, week: 1, month: 2, standalone: 1, newWeek: 1, accounts: 1 });
+    process.env.ALLOW_ACCOUNT_REGISTRATION = '1';
+    const other = await register('other@example.com');
+    delete process.env.ALLOW_ACCOUNT_REGISTRATION;
+    expect((await call('stats', undefined, other.cookie)).status).toBe(403);
+    process.env.STATS_OWNER_LOGIN = owner.data.user.email;
+    expect((await call('stats', undefined, owner.cookie)).status).toBe(200);
+    expect((await call('stats', undefined, other.cookie)).status).toBe(403);
+  } finally {
+    process.env.ALLOW_ACCOUNT_REGISTRATION = '1';
+    if (previous === undefined) delete process.env.STATS_OWNER_LOGIN;
+    else process.env.STATS_OWNER_LOGIN = previous;
+  }
+});
+
 it('rejects registration while account creation is closed', async () => {
   const previous = process.env.ALLOW_ACCOUNT_REGISTRATION;
   delete process.env.ALLOW_ACCOUNT_REGISTRATION;

@@ -73,6 +73,13 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
 
 export function createAccountHandler(supplied?: Client) {
   let client = supplied;
+  async function canViewStats(account: AccountUser | null) {
+    if (!account) return false;
+    const owner = process.env.STATS_OWNER_LOGIN?.trim().toLowerCase();
+    if (owner) return account.email === owner;
+    if (process.env.ALLOW_ACCOUNT_REGISTRATION === '1') return false;
+    return (await client!.execute('SELECT id FROM mihon_users LIMIT 2')).rows.length === 1;
+  }
   let initialized: Promise<void> | undefined;
   const limit = async (purpose: string, identity: string, max = 15) => {
     const now = Date.now();
@@ -100,7 +107,7 @@ export function createAccountHandler(supplied?: Client) {
     if (result[0]!.rowsAffected !== 1) throw new AccountError('Invalid username/email or password.', 401);
     const synced = await client!.execute({ sql: "SELECT 1 FROM mihon_sync_records WHERE user_id=? AND store IN ('library','history','manga','chapterMeta','chapterState') LIMIT 1", args: [account.id] });
     res.setHeader('Set-Cookie', sessionCookie(req, token));
-    write(res, 200, { configured: true, user: account, hasSyncedData: synced.rows.length > 0, ...(recoveryCode ? { recoveryCode } : {}) });
+    write(res, 200, { configured: true, user: { ...account, canViewStats: await canViewStats(account) }, hasSyncedData: synced.rows.length > 0, ...(recoveryCode ? { recoveryCode } : {}) });
   };
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {
@@ -109,7 +116,24 @@ export function createAccountHandler(supplied?: Client) {
       if (!client) { write(res, action === 'status' ? 200 : 503, { configured: false, user: null, error: 'Online accounts are not configured on this server yet.' }); return; }
       initialized ??= initializeAccounts(client).catch(error => { initialized = undefined; throw error; });
       await initialized;
-      if (req.method === 'GET' && action === 'status') { write(res, 200, { configured: true, user: await user(req, res) }); return; }
+      if (req.method === 'GET' && action === 'status') {
+        const account = await user(req, res);
+        write(res, 200, { configured: true, user: account && { ...account, canViewStats: await canViewStats(account) } });
+        return;
+      }
+      if (req.method === 'GET' && action === 'stats') {
+        const account = await user(req, res);
+        if (!await canViewStats(account)) throw new AccountError('Owner access required.', 403);
+        const result = await client.execute(`SELECT COUNT(*) AS total, MIN(first_day) AS since,
+          COUNT(*) FILTER (WHERE last_day = date('now')) AS today,
+          COUNT(*) FILTER (WHERE last_day >= date('now','-6 days')) AS week,
+          COUNT(*) FILTER (WHERE last_day >= date('now','-29 days')) AS month,
+          COUNT(*) FILTER (WHERE standalone_day >= date('now','-29 days')) AS standalone,
+          COUNT(*) FILTER (WHERE first_day >= date('now','-6 days')) AS newWeek,
+          (SELECT COUNT(*) FROM mihon_users) AS accounts FROM mihon_usage`);
+        write(res, 200, result.rows[0]);
+        return;
+      }
       if (req.method === 'GET' && action === 'pull') {
         const account = await user(req, res); if (!account) throw new AccountError('Sign in to sync your library.', 401);
         if (req.headers['x-mihon-account'] !== account.id) throw new AccountError('The signed-in account changed. Reconnect to continue syncing.', 409);
@@ -119,6 +143,18 @@ export function createAccountHandler(supplied?: Client) {
       }
       if (req.method !== 'POST') throw new AccountError('Unsupported account request.', 405);
       const input = await body(req);
+      if (action === 'visit') {
+        if (typeof input.browser !== 'string' || !/^[a-f0-9]{32}$/.test(input.browser) || typeof input.standalone !== 'boolean') {
+          throw new AccountError('Invalid usage report.');
+        }
+        await client.execute({ sql: `INSERT INTO mihon_usage(browser_hash, first_day, last_day, standalone_day)
+          VALUES (?,date('now'),date('now'),CASE WHEN ? THEN date('now') END)
+          ON CONFLICT(browser_hash) DO UPDATE SET last_day=excluded.last_day,
+            standalone_day=COALESCE(excluded.standalone_day,mihon_usage.standalone_day)`,
+          args: [hash(input.browser), Number(input.standalone)] });
+        write(res, 200, { ok: true });
+        return;
+      }
       if (action === 'register') {
         // Account creation is closed (owner-only accounts, 2026-11-16):
         // only the owner's existing account can sign in and sync. The

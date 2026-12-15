@@ -6,6 +6,7 @@ import {
   onSettingsChange,
 } from './lib/settings';
 import TabBar from './components/TabBar';
+import DonationPrompt from './components/DonationPrompt';
 import LibraryPage from './pages/LibraryPage';
 import UpdatesPage from './pages/UpdatesPage';
 import HistoryPage from './pages/HistoryPage';
@@ -21,6 +22,7 @@ import CategoriesPage from './pages/CategoriesPage';
 import ConnectionsPage from './pages/ConnectionsPage';
 import MigrationPage from './pages/MigrationPage';
 import AccountPage from './pages/AccountPage';
+import StatsPage from './pages/StatsPage';
 import { PwaStatus, QueueBar } from './components/PwaStatus';
 import { Toast } from './components/Feedback';
 import './index.css';
@@ -59,6 +61,7 @@ function Shell() {
   if (route.name === 'connections') return <ConnectionsPage />;
   if (route.name === 'migrate') return <MigrationPage mangaKey={route.mangaKey} />;
   if (route.name === 'account') return <AccountPage />;
+  if (route.name === 'stats') return <StatsPage />;
 
   const ActiveTabPage = tabPages[tab];
 
@@ -92,6 +95,7 @@ export default function App() {
     <NavProvider>
       <div className="app">
         <AppBoundary><PwaStatus /><Shell /></AppBoundary>
+        <DonationPrompt />
         <Toast />
       </div>
     </NavProvider>

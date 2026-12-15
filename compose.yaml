@@ -9,6 +9,7 @@ services:
       TURSO_DATABASE_URL: "${TURSO_DATABASE_URL:-}"
       TURSO_AUTH_TOKEN: "${TURSO_AUTH_TOKEN:-}"
       ACCOUNT_PUBLIC_ORIGIN: "${ACCOUNT_PUBLIC_ORIGIN:-}"
+      STATS_OWNER_LOGIN: "${STATS_OWNER_LOGIN:-}"
     ports:
       - "127.0.0.1:4173:4173"
     depends_on:
