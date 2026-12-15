@@ -3,11 +3,13 @@ import { useNav } from '../lib/nav';
 import { useOnline } from '../lib/hooks';
 import { useAccount, signInAccount, recoverAccount, signOutAccount, syncAccount, addDeviceLibrary, dismissRecoveryCode } from '../lib/account';
 import Icon from '../components/Icon';
+import { DonationEditor } from '../components/DonationPrompt';
 import { toast } from '../components/Feedback';
 
 export default function AccountPage() {
   const nav = useNav(); const account = useAccount(); const online = useOnline();
   const [mode, setMode] = useState<'login' | 'recover'>('login');
+  const [editingDonations, setEditingDonations] = useState(false);
   const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [recovery, setRecovery] = useState('');
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   async function run(action: () => Promise<void>) {
@@ -28,7 +30,12 @@ export default function AccountPage() {
     {account.configured === null && <div className="spinner" role="status" aria-label="Checking account connection" />}
     {account.configured === false && <section className="settings-card"><h3>Online sync is being set up</h3><p className="muted">Accounts will be available once this server is connected. Your existing library stays available on this device.</p><button className="text-btn" onClick={nav.openBackup}>Import or export your library<Icon name="arrow" size={16} /></button></section>}
     {account.user ? <>
-      {account.user.canViewStats && <button className="btn-ghost wide" onClick={nav.openStats}><Icon name="stats" size={18} />View PWA stats</button>}
+      {account.user.canViewStats && <section className="settings-card">
+        <h3>Owner tools</h3>
+        <button className="btn-ghost wide" onClick={nav.openStats}><Icon name="stats" size={18} />View PWA stats</button>
+        <button className="btn-ghost wide" disabled={!account.donations || !online} onClick={() => setEditingDonations(true)}><Icon name="heart" size={18} />Update donations</button>
+        {editingDonations && <DonationEditor dismiss={() => setEditingDonations(false)} />}
+      </section>}
       <section className="settings-card account-status-card">
         <span className="account-email"><Icon name="account" size={19} />{account.user.email}</span>
         <div className="account-sync-status" role="status"><span className={`status-dot ${account.status === 'ready' ? 'online' : ''}`} /><strong>{status}</strong></div>

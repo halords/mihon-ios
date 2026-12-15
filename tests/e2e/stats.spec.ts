@@ -43,6 +43,9 @@ test('counts guest visits once and opens stats from the owner menu', async ({ pa
   await expect(page.getByText('123')).toBeVisible();
   await expect(page.getByText(/14 of 65/)).toBeVisible();
   await page.goto('/#/account');
+  await page.getByRole('button', { name: 'Update donations' }).click();
+  await expect(page.getByLabel('Total raised (USD)')).toHaveValue('12.99');
+  await page.getByRole('button', { name: 'Close dialog' }).click();
   await page.getByText('View PWA stats').click();
   await expect(page.getByText('123')).toBeVisible();
   expect(visits).toHaveLength(1);

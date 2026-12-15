@@ -73,6 +73,10 @@ async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
 
 export function createAccountHandler(supplied?: Client) {
   let client = supplied;
+  async function donationTotals() {
+    const result = await client!.execute('SELECT goal, raised FROM mihon_fundraising WHERE id=1');
+    return result.rows[0] ?? { goal: 20000, raised: 0 };
+  }
   async function canViewStats(account: AccountUser | null) {
     if (!account) return false;
     const owner = process.env.STATS_OWNER_LOGIN?.trim().toLowerCase();
@@ -107,7 +111,7 @@ export function createAccountHandler(supplied?: Client) {
     if (result[0]!.rowsAffected !== 1) throw new AccountError('Invalid username/email or password.', 401);
     const synced = await client!.execute({ sql: "SELECT 1 FROM mihon_sync_records WHERE user_id=? AND store IN ('library','history','manga','chapterMeta','chapterState') LIMIT 1", args: [account.id] });
     res.setHeader('Set-Cookie', sessionCookie(req, token));
-    write(res, 200, { configured: true, user: { ...account, canViewStats: await canViewStats(account) }, hasSyncedData: synced.rows.length > 0, ...(recoveryCode ? { recoveryCode } : {}) });
+    write(res, 200, { configured: true, donations: await donationTotals(), user: { ...account, canViewStats: await canViewStats(account) }, hasSyncedData: synced.rows.length > 0, ...(recoveryCode ? { recoveryCode } : {}) });
   };
   return async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     try {
@@ -118,8 +122,7 @@ export function createAccountHandler(supplied?: Client) {
       await initialized;
       if (req.method === 'GET' && action === 'status') {
         const account = await user(req, res);
-        const donations = (await client.execute('SELECT goal, raised FROM mihon_fundraising WHERE id=1')).rows[0];
-        write(res, 200, { configured: true, donations: donations ?? { goal: 20000, raised: 0 }, user: account && { ...account, canViewStats: await canViewStats(account) } });
+        write(res, 200, { configured: true, donations: await donationTotals(), user: account && { ...account, canViewStats: await canViewStats(account) } });
         return;
       }
       if (req.method === 'GET' && action === 'stats') {

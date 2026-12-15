@@ -54,6 +54,11 @@ it('deduplicates guest visits and restricts aggregate stats to the sole owner', 
     delete process.env.ALLOW_ACCOUNT_REGISTRATION;
     expect((await call('stats', undefined, other.cookie)).status).toBe(403);
     process.env.STATS_OWNER_LOGIN = owner.data.user.email;
+    const login = await call('login', { email: owner.data.user.email, password: 'correct horse battery staple' });
+    expect(login.data.user.canViewStats).toBe(true);
+    expect(login.data.donations).toEqual(totals);
+    expect((await call('status', undefined, login.cookie)).data.user.canViewStats).toBe(true);
+    expect((await call('status', undefined, other.cookie)).data.user.canViewStats).toBe(false);
     expect((await call('donations', totals, other.cookie, other.data.user.id)).status).toBe(403);
     expect((await call('stats', undefined, owner.cookie)).status).toBe(200);
     expect((await call('stats', undefined, other.cookie)).status).toBe(403);

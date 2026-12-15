@@ -432,7 +432,7 @@ async function connect(user: AccountUser): Promise<void> {
 }
 export async function signInAccount(email: string, password: string): Promise<void> {
   const result = await request('login', { email, password });
-  await connect(result.user); publish({ recoveryCode: '' });
+  await connect(result.user); publish({ recoveryCode: '', donations: result.donations });
   // Pull the account's cloud state BEFORE merging the device library, so
   // the import merges against current data instead of an empty profile.
   if (result.hasSyncedData) await syncAccount();
@@ -449,7 +449,7 @@ export async function signInAccount(email: string, password: string): Promise<vo
 }
 export async function recoverAccount(email: string, recoveryCode: string, password: string): Promise<void> {
   const result = await request('recover', { email, recoveryCode, password });
-  await connect(result.user); publish({ recoveryCode: result.recoveryCode });
+  await connect(result.user); publish({ recoveryCode: result.recoveryCode, donations: result.donations });
   // Same adoption rule as sign-in: pull first, then merge any device
   // library that was in use before recovering the account. The pull
   // already synced, and adoption syncs again when it merged — no
